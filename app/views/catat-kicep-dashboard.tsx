@@ -1,5 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import type { LedgerPayload } from "../lib/ledger";
+import { getPageFromPathname } from "../models/catat-kicep";
 import { useCatatKicepController } from "../controllers/use-catat-kicep-controller";
 import { pageSubtitles } from "../models/catat-kicep";
 import { DebtsSection } from "./components/debts-section";
@@ -12,7 +15,13 @@ import { Sidebar } from "./components/sidebar";
 import { Topbar } from "./components/topbar";
 import { TransactionsSection } from "./components/transactions-section";
 
-export default function CatatKicepDashboard({ activePage = "Dashboard" }: { activePage?: import("../models/catat-kicep").PageName }) {
+export default function CatatKicepDashboard({
+  initialData,
+}: {
+  initialData?: LedgerPayload;
+}) {
+  const pathname = usePathname();
+  const activePage = getPageFromPathname(pathname);
   const {
     page,
     setPage,
@@ -58,7 +67,7 @@ export default function CatatKicepDashboard({ activePage = "Dashboard" }: { acti
     settleDebt,
     showNotice,
     logout,
-  } = useCatatKicepController(activePage);
+  } = useCatatKicepController(activePage, initialData);
 
   return (
     <div className="app-shell">

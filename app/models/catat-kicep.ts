@@ -49,6 +49,13 @@ export const pageRoutes: Record<PageName, string> = {
   Laporan: "/laporan",
 };
 
+export function getPageFromPathname(pathname: string): PageName {
+  if (pathname.startsWith("/transaksi")) return "Transaksi";
+  if (pathname.startsWith("/utang")) return "Utang pelanggan";
+  if (pathname.startsWith("/laporan")) return "Laporan";
+  return "Dashboard";
+}
+
 export const pageSubtitles: Record<PageName, string> = {
   Dashboard: "Semua catatan tokomu, tanpa hitung-hitungan lagi.",
   Transaksi: "Uang masuk dan keluar hari ini.",

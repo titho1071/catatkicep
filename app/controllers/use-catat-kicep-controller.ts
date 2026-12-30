@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type { LedgerPayload } from "../lib/ledger";
 import {
   buildTransactionsCsv,
   createDebtPayment,
@@ -29,15 +30,20 @@ import {
   type TransactionFilter,
 } from "../models/catat-kicep";
 
-export function useCatatKicepController(activePage: PageName = "Dashboard") {
+export function useCatatKicepController(
+  activePage: PageName = "Dashboard",
+  initialData?: LedgerPayload,
+) {
   const router = useRouter();
   const page = activePage;
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [debts, setDebts] = useState<Debt[]>([]);
-  const [settledDebts, setSettledDebts] = useState<Debt[]>([]);
-  const [baseBalance, setBaseBalance] = useState<number>(defaultOpeningBalance);
-  const [session, setSession] = useState<ShopSession>(defaultSession);
-  const [isRemote, setIsRemote] = useState(false);
+  const [transactions, setTransactions] = useState<Transaction[]>(initialData?.transactions ?? []);
+  const [debts, setDebts] = useState<Debt[]>(initialData?.debts ?? []);
+  const [settledDebts, setSettledDebts] = useState<Debt[]>(initialData?.settledDebts ?? []);
+  const [baseBalance, setBaseBalance] = useState<number>(
+    initialData?.openingBalance ?? defaultOpeningBalance,
+  );
+  const [session, setSession] = useState<ShopSession>(initialData?.session ?? defaultSession);
+  const [isRemote, setIsRemote] = useState(Boolean(initialData));
   const [entryKind, setEntryKind] = useState<EntryKind | null>(null);
   const [editingTransactionId, setEditingTransactionId] = useState<EntryId | null>(null);
   const [title, setTitle] = useState("");
@@ -86,6 +92,18 @@ export function useCatatKicepController(activePage: PageName = "Dashboard") {
       setTodayLabel(formatTodayLabel(now));
       setShortDateLabel(formatShortDateLabel(now));
 
+      if (initialData) {
+        setSession(initialData.session);
+        setBaseBalance(initialData.openingBalance);
+        setTransactions(initialData.transactions);
+        setDebts(initialData.debts);
+        setSettledDebts(initialData.settledDebts);
+        setIsRemote(true);
+        writeSession(initialData.session);
+        setStorageReady(true);
+        return;
+      }
+
       try {
         const response = await fetch("/api/ledger", { cache: "no-store" });
         if (response.ok) {
@@ -128,7 +146,7 @@ export function useCatatKicepController(activePage: PageName = "Dashboard") {
       active = false;
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [initialData]);
 
   useEffect(() => {
     if (!storageReady || isRemote) return;
@@ -373,6 +391,9 @@ export function useCatatKicepController(activePage: PageName = "Dashboard") {
     shopName: string;
     shopCategory: string;
     openingBalance: number;
+    email: string;
+    currentPassword: string;
+    newPassword: string;
   }): Promise<string | null> {
     if (isRemote) {
       try {
@@ -405,6 +426,7 @@ export function useCatatKicepController(activePage: PageName = "Dashboard") {
       ownerName: payload.ownerName,
       shopName: payload.shopName,
       shopCategory: payload.shopCategory,
+      email: payload.email || session.email,
     };
     setSession(updatedSession);
     setBaseBalance(payload.openingBalance);
@@ -436,10 +458,7 @@ export function useCatatKicepController(activePage: PageName = "Dashboard") {
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     writeSession(null);
-    setIsRemote(false);
-    setSession(defaultSession);
-    router.push("/login");
-    router.refresh();
+    window.location.replace("/login");
   }
 
   return {

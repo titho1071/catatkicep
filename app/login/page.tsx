@@ -1,14 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { writeSession, type ShopSession } from "../models/catat-kicep";
 
 type AuthMode = "login" | "register";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [mode, setMode] = useState<AuthMode>("login");
   const [ownerName, setOwnerName] = useState("");
   const [shopName, setShopName] = useState("");
@@ -69,8 +67,7 @@ export default function LoginPage() {
       setShopCategory("");
       setEmail("");
       setPassword("");
-      router.push("/dashboard");
-      router.refresh();
+      window.location.replace("/dashboard");
     } catch {
       setError("Tidak dapat terhubung ke server.");
     } finally {
@@ -133,7 +130,7 @@ export default function LoginPage() {
                 <input
                   value={ownerName}
                   onChange={(event) => setOwnerName(event.target.value)}
-                  placeholder="Contoh: Bu Rina"
+                  placeholder="Masukkan nama pemilik"
                 />
               </label>
               <label>
@@ -141,7 +138,7 @@ export default function LoginPage() {
                 <input
                   value={shopName}
                   onChange={(event) => setShopName(event.target.value)}
-                  placeholder="Contoh: Warung Rina"
+                  placeholder="Masukkan nama toko / warung"
                 />
               </label>
               <label>
@@ -149,7 +146,7 @@ export default function LoginPage() {
                 <input
                   value={shopCategory}
                   onChange={(event) => setShopCategory(event.target.value)}
-                  placeholder="Contoh: Toko kelontong"
+                  placeholder="Masukkan jenis usaha"
                 />
               </label>
             </>
@@ -186,7 +183,7 @@ export default function LoginPage() {
         </form>
 
         <div className="auth-footer">
-          <span className="page-subtitle">Belum punya akun? daftar tokomu sekarang</span>
+          <span className="page-subtitle">Lupa Kata Sandi, Boleh hubungi Admin.</span>
         </div>
       </div>
     </div>

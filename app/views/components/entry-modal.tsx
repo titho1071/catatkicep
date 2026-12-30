@@ -66,7 +66,7 @@ export function EntryModal({
             <input
               value={customer}
               onChange={(event) => onCustomerChange(event.target.value)}
-              placeholder="Contoh: Bu Siti"
+              placeholder="Masukkan nama pelanggan"
               autoFocus
             />
           </label>
@@ -78,10 +78,10 @@ export function EntryModal({
             onChange={(event) => onTitleChange(event.target.value)}
             placeholder={
               entryKind === "income"
-                ? "Contoh: Penjualan pagi"
+                ? "Masukkan keterangan penjualan"
                 : entryKind === "expense"
-                  ? "Contoh: Belanja stok"
-                  : "Contoh: Belanja mingguan"
+                  ? "Masukkan keterangan pengeluaran"
+                  : "Masukkan catatan belanja"
             }
             autoFocus={entryKind !== "debt" || isEditing}
           />

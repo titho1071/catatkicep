@@ -3,17 +3,22 @@
 import { useState, type FormEvent } from "react";
 import type { ShopSession } from "../../models/catat-kicep";
 
+export type ShopSettingsPayload = {
+  ownerName: string;
+  shopName: string;
+  shopCategory: string;
+  openingBalance: number;
+  email: string;
+  currentPassword: string;
+  newPassword: string;
+};
+
 type ShopSettingsModalProps = {
   open: boolean;
   session: ShopSession;
   openingBalance: number;
   onClose: () => void;
-  onSave: (payload: {
-    ownerName: string;
-    shopName: string;
-    shopCategory: string;
-    openingBalance: number;
-  }) => Promise<string | null>;
+  onSave: (payload: ShopSettingsPayload) => Promise<string | null>;
 };
 
 export function ShopSettingsModal({
@@ -27,7 +32,7 @@ export function ShopSettingsModal({
 
   return (
     <ShopSettingsForm
-      key={`${session.ownerName}-${session.shopName}-${openingBalance}`}
+      key={`${session.ownerName}-${session.shopName}-${session.email}-${openingBalance}`}
       session={session}
       openingBalance={openingBalance}
       onClose={onClose}
@@ -46,8 +51,14 @@ function ShopSettingsForm({
   const [shopName, setShopName] = useState(session.shopName);
   const [shopCategory, setShopCategory] = useState(session.shopCategory);
   const [balanceInput, setBalanceInput] = useState(String(openingBalance));
+  const [email, setEmail] = useState(session.email);
+  const [newPassword, setNewPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const credentialsChanged =
+    email.trim().toLowerCase() !== session.email.trim().toLowerCase() || newPassword.length > 0;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,6 +69,21 @@ function ShopSettingsForm({
       return;
     }
 
+    if (email.trim() && !email.includes("@")) {
+      setError("Masukkan alamat email yang valid.");
+      return;
+    }
+
+    if (newPassword.length > 0 && newPassword.length < 6) {
+      setError("Kata sandi baru minimal 6 karakter.");
+      return;
+    }
+
+    if (credentialsChanged && !currentPassword) {
+      setError("Masukkan kata sandi saat ini untuk mengubah email atau kata sandi.");
+      return;
+    }
+
     const parsedBalance = Number(balanceInput.replace(/\D/g, "") || "0");
     setSaving(true);
     const err = await onSave({
@@ -65,6 +91,9 @@ function ShopSettingsForm({
       shopName: shopName.trim(),
       shopCategory: shopCategory.trim() || "Toko kelontong",
       openingBalance: parsedBalance,
+      email: email.trim().toLowerCase(),
+      currentPassword,
+      newPassword,
     });
     setSaving(false);
 
@@ -80,7 +109,7 @@ function ShopSettingsForm({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <form className="entry-modal" onSubmit={handleSubmit} noValidate>
+      <form className="entry-modal" onSubmit={handleSubmit} autoComplete="off" noValidate>
         <div className="modal-heading">
           <div>
             <small>PENGATURAN TOKO</small>
@@ -100,7 +129,7 @@ function ShopSettingsForm({
           <input
             value={ownerName}
             onChange={(event) => setOwnerName(event.target.value)}
-            placeholder="Contoh: Bu Rina"
+            placeholder="Masukkan nama pemilik"
           />
         </label>
         <label>
@@ -108,7 +137,7 @@ function ShopSettingsForm({
           <input
             value={shopName}
             onChange={(event) => setShopName(event.target.value)}
-            placeholder="Contoh: Warung Rina"
+            placeholder="Masukkan nama toko / warung"
           />
         </label>
         <label>
@@ -116,7 +145,7 @@ function ShopSettingsForm({
           <input
             value={shopCategory}
             onChange={(event) => setShopCategory(event.target.value)}
-            placeholder="Contoh: Toko kelontong"
+            placeholder="Masukkan jenis usaha"
           />
         </label>
         <label>
@@ -131,6 +160,41 @@ function ShopSettingsForm({
             />
           </span>
         </label>
+
+        <div className="settings-divider">
+          <span>AKUN LOGIN</span>
+        </div>
+
+        <label>
+          Email
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="nama@toko.id"
+          />
+        </label>
+        <label>
+          Kata sandi baru (opsional)
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            placeholder="Kosongkan jika tidak diubah"
+          />
+        </label>
+        {credentialsChanged && (
+          <label>
+            Kata sandi saat ini
+            <input
+              type="password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              placeholder="Wajib diisi untuk konfirmasi"
+            />
+          </label>
+        )}
+
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary-button modal-submit" type="submit" disabled={saving}>
           {saving ? "Menyimpan..." : "Simpan pengaturan"} <b>→</b>
