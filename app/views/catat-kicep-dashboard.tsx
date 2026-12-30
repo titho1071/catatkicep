@@ -7,47 +7,84 @@ import { EntryModal } from "./components/entry-modal";
 import { MobileNav } from "./components/mobile-nav";
 import { OverviewSection } from "./components/overview-section";
 import { ReportsSection } from "./components/reports-section";
+import { ShopSettingsModal } from "./components/shop-settings-modal";
 import { Sidebar } from "./components/sidebar";
 import { Topbar } from "./components/topbar";
 import { TransactionsSection } from "./components/transactions-section";
 
-export default function CatatKicepDashboard() {
+export default function CatatKicepDashboard({ activePage = "Dashboard" }: { activePage?: import("../models/catat-kicep").PageName }) {
   const {
     page,
     setPage,
+    session,
+    baseBalance,
+    shopSettingsOpen,
+    setShopSettingsOpen,
+    saveShopSettings,
     transactions,
     debts,
+    settledDebts,
     entryKind,
-    setEntryKind,
+    editingTransactionId,
     title,
     setTitle,
     customer,
     setCustomer,
     amount,
     setAmount,
+    formError,
     query,
     setQuery,
+    kindFilter,
+    setKindFilter,
+    dateFilter,
+    setDateFilter,
+    reportPeriod,
+    setReportPeriod,
+    reportSummary,
     notice,
+    todayLabel,
+    shortDateLabel,
     totals,
     filteredTransactions,
+    filteredTotals,
+    exportTransactionsCsv,
     openEntry,
+    openEditTransaction,
+    closeEntryModal,
     saveEntry,
+    deleteTransaction,
+    deleteDebt,
     settleDebt,
     showNotice,
-  } = useCatatKicepController();
+    logout,
+  } = useCatatKicepController(activePage);
 
   return (
     <div className="app-shell">
-      <Sidebar page={page} debtsCount={debts.length} onSelectPage={setPage} />
+      <Sidebar
+        page={page}
+        debtsCount={debts.length}
+        session={session}
+        onOpenShopSettings={() => setShopSettingsOpen(true)}
+        onLogout={logout}
+      />
 
       <main className="main-area" id="home">
-        <Topbar page={page} onSelectPage={setPage} onShowNotice={showNotice} />
+        <Topbar
+          page={page}
+          session={session}
+          todayLabel={todayLabel}
+          onShowNotice={showNotice}
+          onOpenShopSettings={() => setShopSettingsOpen(true)}
+          onLogout={logout}
+        />
 
         <div className="page-content">
           <section className="welcome-row">
             <div>
-              <p className="eyebrow">RABU, 16 DESEMBER 2026 <i /></p>
-              <h1>{page === "Ringkasan" ? "Pagi, Bu Rina!" : page}</h1>
+              <p className="eyebrow">{todayLabel.toUpperCase()} <i /></p>
+              <h1>{page === "Dashboard" ? `Pagi, ${session.ownerName}!` : page}</h1>
               <p className="page-subtitle">{pageSubtitles[page]}</p>
             </div>
             <button className="primary-button" onClick={() => openEntry("income")}>
@@ -55,7 +92,7 @@ export default function CatatKicepDashboard() {
             </button>
           </section>
 
-          {page === "Ringkasan" && (
+          {page === "Dashboard" && (
             <OverviewSection
               totals={totals}
               transactions={transactions}
@@ -69,37 +106,63 @@ export default function CatatKicepDashboard() {
           {page === "Transaksi" && (
             <TransactionsSection
               items={filteredTransactions}
-              totals={totals}
+              shortDateLabel={shortDateLabel}
+              totals={filteredTotals}
               query={query}
+              kindFilter={kindFilter}
+              dateFilter={dateFilter}
               onQueryChange={setQuery}
+              onKindFilterChange={setKindFilter}
+              onDateFilterChange={setDateFilter}
+              onExportCsv={exportTransactionsCsv}
+              onEdit={openEditTransaction}
+              onDelete={deleteTransaction}
             />
           )}
 
           {page === "Utang pelanggan" && (
             <DebtsSection
               debts={debts}
+              settledDebts={settledDebts}
               outstanding={totals.outstanding}
               onOpenEntry={openEntry}
               onSettleDebt={settleDebt}
+              onDeleteDebt={deleteDebt}
             />
           )}
 
-          {page === "Laporan" && <ReportsSection totals={totals} />}
+          {page === "Laporan" && (
+            <ReportsSection
+              period={reportPeriod}
+              onPeriodChange={setReportPeriod}
+              summary={reportSummary}
+            />
+          )}
         </div>
       </main>
 
-      <MobileNav page={page} onSelectPage={setPage} />
+      <MobileNav page={page} />
 
       <EntryModal
         entryKind={entryKind}
+        isEditing={editingTransactionId !== null}
         customer={customer}
         title={title}
         amount={amount}
-        onClose={() => setEntryKind(null)}
+        formError={formError}
+        onClose={closeEntryModal}
         onCustomerChange={setCustomer}
         onTitleChange={setTitle}
         onAmountChange={setAmount}
         onSubmit={saveEntry}
+      />
+
+      <ShopSettingsModal
+        open={shopSettingsOpen}
+        session={session}
+        openingBalance={baseBalance}
+        onClose={() => setShopSettingsOpen(false)}
+        onSave={saveShopSettings}
       />
 
       {notice && <div className="toast" role="status"><b>✓</b>{notice}</div>}

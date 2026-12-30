@@ -3,9 +3,11 @@ import type { EntryKind } from "../../models/catat-kicep";
 
 type EntryModalProps = {
   entryKind: EntryKind | null;
+  isEditing: boolean;
   customer: string;
   title: string;
   amount: string;
+  formError: string;
   onClose: () => void;
   onCustomerChange: (value: string) => void;
   onTitleChange: (value: string) => void;
@@ -15,9 +17,11 @@ type EntryModalProps = {
 
 export function EntryModal({
   entryKind,
+  isEditing,
   customer,
   title,
   amount,
+  formError,
   onClose,
   onCustomerChange,
   onTitleChange,
@@ -26,6 +30,14 @@ export function EntryModal({
 }: EntryModalProps) {
   if (!entryKind) return null;
 
+  const headingTitle = isEditing
+    ? "Ubah catatan"
+    : entryKind === "income"
+      ? "Penjualan baru"
+      : entryKind === "expense"
+        ? "Pengeluaran baru"
+        : "Utang pelanggan";
+
   return (
     <div
       className="modal-backdrop"
@@ -33,17 +45,11 @@ export function EntryModal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <form className="entry-modal" onSubmit={onSubmit}>
+      <form className="entry-modal" onSubmit={onSubmit} noValidate>
         <div className="modal-heading">
           <div>
-            <small>CATAT KILAT</small>
-            <h2>
-              {entryKind === "income"
-                ? "Penjualan baru"
-                : entryKind === "expense"
-                  ? "Pengeluaran baru"
-                  : "Utang pelanggan"}
-            </h2>
+            <small>{isEditing ? "EDIT CATATAN" : "CATAT KILAT"}</small>
+            <h2>{headingTitle}</h2>
           </div>
           <button
             type="button"
@@ -54,7 +60,7 @@ export function EntryModal({
             ×
           </button>
         </div>
-        {entryKind === "debt" && (
+        {entryKind === "debt" && !isEditing && (
           <label>
             Nama pelanggan
             <input
@@ -66,7 +72,7 @@ export function EntryModal({
           </label>
         )}
         <label>
-          {entryKind === "debt" ? "Catatan belanja" : "Untuk apa?"}
+          {entryKind === "debt" && !isEditing ? "Catatan belanja" : "Untuk apa?"}
           <input
             value={title}
             onChange={(event) => onTitleChange(event.target.value)}
@@ -77,8 +83,7 @@ export function EntryModal({
                   ? "Contoh: Belanja stok"
                   : "Contoh: Belanja mingguan"
             }
-            required
-            autoFocus={entryKind !== "debt"}
+            autoFocus={entryKind !== "debt" || isEditing}
           />
         </label>
         <label>
@@ -90,12 +95,12 @@ export function EntryModal({
               value={amount}
               onChange={(event) => onAmountChange(event.target.value.replace(/\D/g, ""))}
               placeholder="0"
-              required
             />
           </span>
         </label>
+        {formError && <p className="form-error" role="alert">{formError}</p>}
         <button className="primary-button modal-submit" type="submit">
-          Simpan catatan <b>→</b>
+          {isEditing ? "Simpan perubahan" : "Simpan catatan"} <b>→</b>
         </button>
         <p className="modal-footnote">✓ Catatan tersimpan di perangkat ini</p>
       </form>

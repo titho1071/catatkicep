@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum StatusUtang {
+  belum_lunas
+  lunas
+}
+
+enum JenisTransaksi {
+  pemasukan
+  pengeluaran
+  utang
+}
+
+model Pengguna {
+  id             BigInt   @id @default(autoincrement())
+  nama           String   @db.VarChar(120)
+  email          String   @unique @db.VarChar(191)
+  kata_sandi     String   @db.VarChar(255)
+  tanggal_dibuat DateTime @default(now())
+  toko           Toko[]
+
+  @@map("pengguna")
+}
+
+model Toko {
+  id             BigInt      @id @default(autoincrement())
+  id_pengguna    BigInt
+  nama_toko      String      @db.VarChar(120)
+  jenis_usaha    String      @db.VarChar(120)
+  saldo_awal     Decimal     @default(0) @db.Decimal(15, 2)
+  tanggal_dibuat DateTime    @default(now())
+
+  pengguna  Pengguna    @relation(fields: [id_pengguna], references: [id], onDelete: Cascade)
+  utang     Utang[]
+  transaksi Transaksi[]
+
+  @@index([id_pengguna])
+  @@map("toko")
+}
+
+model Utang {
+  id             BigInt      @id @default(autoincrement())
+  id_toko        BigInt
+  nama_pelanggan String      @db.VarChar(120)
+  keterangan     String      @db.Text
+  jumlah_awal    Decimal     @db.Decimal(15, 2)
+  sisa_utang     Decimal     @db.Decimal(15, 2)
+  status         StatusUtang @default(belum_lunas)
+  tanggal_dibuat DateTime    @default(now())
+  tanggal_lunas  DateTime?
+
+  toko      Toko        @relation(fields: [id_toko], references: [id], onDelete: Cascade)
+  transaksi Transaksi[]
+
+  @@index([id_toko, status])
+  @@map("utang")
+}
+
+model Transaksi {
+  id                  BigInt         @id @default(autoincrement())
+  id_toko             BigInt
+  id_utang            BigInt?
+  jenis_transaksi     JenisTransaksi
+  judul               String         @db.VarChar(191)
+  jumlah              Decimal        @db.Decimal(15, 2)
+  tanggal_transaksi   DateTime       @default(now())
+  tanggal_dibuat      DateTime       @default(now())
+  tanggal_diperbarui  DateTime       @updatedAt
+
+  toko  Toko   @relation(fields: [id_toko], references: [id], onDelete: Cascade)
+  utang Utang? @relation(fields: [id_utang], references: [id], onDelete: SetNull)
+
+  @@index([id_toko, tanggal_transaksi])
+  @@map("transaksi")
+}

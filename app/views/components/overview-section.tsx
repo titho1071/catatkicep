@@ -1,6 +1,7 @@
 import {
   formatRupiah,
   type Debt,
+  type EntryId,
   type EntryKind,
   type PageName,
   type Transaction,
@@ -19,7 +20,7 @@ type OverviewSectionProps = {
   debts: Debt[];
   onOpenEntry: (kind: EntryKind) => void;
   onSelectPage: (page: PageName) => void;
-  onSettleDebt: (id: number) => void;
+  onSettleDebt: (id: EntryId, paidAmount?: number) => void;
 };
 
 export function OverviewSection({
@@ -42,7 +43,7 @@ export function OverviewSection({
         <article className="summary-card">
           <div className="card-label">UANG MASUK <span className="round-icon income-icon">↓</span></div>
           <strong>{formatRupiah(totals.income)}</strong>
-          <small>Dari penjualan hari ini <b className="trend">+12,8%</b></small>
+          <small>Dari penjualan tercatat <b className="trend">Masuk</b></small>
           <div className="mini-bars"><i /><i /><i /><i /><i /><i /><i /></div>
         </article>
         <article className="summary-card">

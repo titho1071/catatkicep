@@ -1,6 +1,12 @@
-import { formatRupiah, type Transaction } from "../../models/catat-kicep";
+import { formatRupiah, type EntryId, type Transaction } from "../../models/catat-kicep";
 
-export function TransactionList({ items }: { items: Transaction[] }) {
+type TransactionListProps = {
+  items: Transaction[];
+  onEdit?: (transaction: Transaction) => void;
+  onDelete?: (id: EntryId) => void;
+};
+
+export function TransactionList({ items, onEdit, onDelete }: TransactionListProps) {
   if (!items.length) return <p className="empty-state">Belum ada catatan yang cocok.</p>;
 
   return (
@@ -17,10 +23,34 @@ export function TransactionList({ items }: { items: Transaction[] }) {
               {item.kind === "income" ? "Penjualan" : item.kind === "expense" ? "Pengeluaran" : "Utang baru"}
             </small>
           </span>
-          <strong className={`transaction-amount ${item.kind}`}>
-            {item.kind === "income" ? "+" : item.kind === "expense" ? "−" : ""}
-            {formatRupiah(item.amount)}
-          </strong>
+          <div className="transaction-right">
+            <strong className={`transaction-amount ${item.kind}`}>
+              {item.kind === "income" ? "+" : item.kind === "expense" ? "−" : ""}
+              {formatRupiah(item.amount)}
+            </strong>
+            {(onEdit || onDelete) && (
+              <span className="row-actions">
+                {onEdit && (
+                  <button
+                    type="button"
+                    className="row-action-btn"
+                    onClick={() => onEdit(item)}
+                  >
+                    Ubah
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    type="button"
+                    className="row-action-btn danger"
+                    onClick={() => onDelete(item.id)}
+                  >
+                    Hapus
+                  </button>
+                )}
+              </span>
+            )}
+          </div>
         </div>
       ))}
     </div>

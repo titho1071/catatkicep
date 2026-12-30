@@ -1,48 +1,68 @@
-import { formatRupiah } from "../../models/catat-kicep";
+import { formatRupiah, type ReportBucket, type ReportPeriod } from "../../models/catat-kicep";
 
 type ReportsSectionProps = {
-  totals: {
+  period: ReportPeriod;
+  onPeriodChange: (period: ReportPeriod) => void;
+  summary: {
     income: number;
     expense: number;
+    net: number;
+    buckets: ReportBucket[];
+    yLabels: string[];
   };
 };
 
-const weeklyChartBars = [
-  [28, 16],
-  [44, 21],
-  [35, 18],
-  [63, 26],
-  [49, 17],
-  [77, 29],
-  [58, 23],
-];
+const periodDescriptions: Record<ReportPeriod, { heading: string; label: string }> = {
+  today: { heading: "RINGKASAN HARIAN", label: "Hari ini" },
+  "7d": { heading: "RINGKASAN 7 HARI", label: "7 hari terakhir" },
+  "30d": { heading: "RINGKASAN 30 HARI", label: "30 hari terakhir" },
+};
 
-const weekDays = ["Kam", "Jum", "Sab", "Min", "Sen", "Sel", "Rab"];
+export function ReportsSection({ period, onPeriodChange, summary }: ReportsSectionProps) {
+  const meta = periodDescriptions[period];
 
-export function ReportsSection({ totals }: ReportsSectionProps) {
   return (
     <section className="report-layout">
       <article className="panel report-panel">
         <div className="panel-heading">
-          <div><small>RINGKASAN HARIAN</small><h2>Uang tokomu bergerak</h2></div>
-          <span className="report-date">Hari ini ⌄</span>
+          <div>
+            <small>{meta.heading}</small>
+            <h2>Uang tokomu bergerak</h2>
+          </div>
+          <select
+            aria-label="Pilih periode laporan"
+            className="report-select"
+            value={period}
+            onChange={(event) => onPeriodChange(event.target.value as ReportPeriod)}
+          >
+            <option value="today">Hari ini</option>
+            <option value="7d">7 hari terakhir</option>
+            <option value="30d">30 hari terakhir</option>
+          </select>
         </div>
         <div className="report-total">
-          <strong>{formatRupiah(totals.income - totals.expense)}</strong>
-          <span>Selisih uang masuk dan keluar</span>
+          <strong>{formatRupiah(summary.net)}</strong>
+          <span>Selisih uang masuk dan keluar ({meta.label.toLowerCase()})</span>
         </div>
         <div className="chart-area">
-          <div className="chart-y"><span>600 rb</span><span>400 rb</span><span>200 rb</span><span>0</span></div>
+          <div className="chart-y">
+            {summary.yLabels.map((label, index) => (
+              <span key={`${label}-${index}`}>{label}</span>
+            ))}
+          </div>
           <div className="chart-plot">
             <div className="chart-lines"><i /><i /><i /><i /></div>
-            <div className="chart-days">
-              {weeklyChartBars.map(([income, expense], index) => (
-                <div className={index === 6 ? "today-column" : ""} key={weekDays[index]}>
-                  <span className="bars">
-                    <i style={{ height: `${income}%` }} />
-                    <i style={{ height: `${expense}%` }} />
+            <div className={`chart-days ${summary.buckets.length === 4 ? "four-cols" : ""}`}>
+              {summary.buckets.map((bucket, index) => (
+                <div className={bucket.isCurrent ? "today-column" : ""} key={`${bucket.label}-${index}`}>
+                  <span
+                    className="bars"
+                    title={`${bucket.label}: Masuk ${formatRupiah(bucket.income)} · Keluar ${formatRupiah(bucket.expense)}`}
+                  >
+                    <i style={{ height: `${bucket.incomePct}%` }} />
+                    <i style={{ height: `${bucket.expensePct}%` }} />
                   </span>
-                  <small>{weekDays[index]}</small>
+                  <small>{bucket.label}</small>
                 </div>
               ))}
             </div>
@@ -54,12 +74,12 @@ export function ReportsSection({ totals }: ReportsSectionProps) {
       </article>
       <aside className="report-side">
         <article className="panel report-stat">
-          <span>↓</span><small>Uang masuk</small><strong>{formatRupiah(totals.income)}</strong>
-          <i>Dari penjualan hari ini</i>
+          <span>↓</span><small>Uang masuk</small><strong>{formatRupiah(summary.income)}</strong>
+          <i>{meta.label}</i>
         </article>
         <article className="panel report-stat coral-stat">
-          <span>↑</span><small>Uang keluar</small><strong>{formatRupiah(totals.expense)}</strong>
-          <i>Belanja & pengeluaran</i>
+          <span>↑</span><small>Uang keluar</small><strong>{formatRupiah(summary.expense)}</strong>
+          <i>{meta.label}</i>
         </article>
         <div className="report-tip">
           <b>✳</b>
